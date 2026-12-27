@@ -1,0 +1,12 @@
+Source : OpenCV sample data, https://github.com/opencv/opencv/blob/4.x/samples/data/vtest.avi
+Licence: Apache-2.0 (OpenCV repository)
+Clip   : vtest.avi, 768x576, 10 fps, 795 frames (79.5 s), static camera, outdoor scene
+Used   : frames 720-739 (24.0 s window at 10 fps), grayscale, 20 frames
+Objects: 8 pedestrians walking in different directions; two men walk side by
+         side and merge into a single 2,761-px component at pair 0, so the
+         detector reports seven components. The van and the car visible in the
+         background are parked, so they are not moving objects.
+Extract: ffmpeg -i vtest.avi -vf "select='between(n\,720\,739)',format=gray" \
+             -vsync 0 -start_number 0 frames/frame_%03d.png
+Note   : frame numbers are 0-based video frame indices. Our frame_000.png is
+         video frame 720, frame_019.png is video frame 739.

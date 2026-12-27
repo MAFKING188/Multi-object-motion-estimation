@@ -1,0 +1,900 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="LUWI Mafuleti">
+<meta name="description" content="Project 2 — multi-object motion estimation on a street and a highway sequence">
+<title>Project 2 — Multi-Object Motion Estimation</title>
+<style>
+/* ============================================================
+   Project 2 — Multi-Object Motion Estimation
+   Institutional report style: navy #002952 + gold #B89D5C
+   A4, print-first. Two real sequences: street + highway.
+   ============================================================ */
+:root{
+  --navy:#002952;
+  --navy-soft:#0a3b6b;
+  --gold:#b89d5c;
+  --gold-ink:#8a6d1f;
+  --ink:#1c2733;
+  --ink-soft:#556270;
+  --line:#d8e1ec;
+  --tint:#f3f6fa;
+  --paper:#ffffff;
+  --code-bg:#f7f9fb;
+  --radius:6px;
+  --sans:"Liberation Sans","DejaVu Sans",system-ui,sans-serif;
+  --serif:"Liberation Serif","DejaVu Serif",Georgia,serif;
+  --mono:"DejaVu Sans Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:#e9edf2;
+  color:var(--ink);
+  font-family:var(--serif);
+  font-size:8.9pt;
+  line-height:1.28;
+  hyphens:auto;
+  -webkit-hyphens:auto;
+  orphans:3;
+  widows:3;
+}
+::selection{background:#c9d6e6}
+.sheet{
+  max-width:196mm;
+  margin:28px auto;
+  background:var(--paper);
+  box-shadow:0 1px 2px rgba(10,30,60,.08), 0 18px 48px rgba(10,30,60,.14);
+  padding:0;
+}
+@media screen{.sheet{min-height:60vh}}
+.print-btn{
+  position:fixed; right:22px; bottom:22px; z-index:50;
+  font-family:var(--sans); font-size:13px; font-weight:600;
+  color:#fff; background:var(--navy); border:0; border-radius:var(--radius);
+  padding:11px 18px; cursor:pointer;
+  box-shadow:0 6px 20px rgba(0,41,82,.35);
+}
+.print-btn:hover{background:var(--navy-soft)}
+.print-btn:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
+
+/* ---------- cover ---------- */
+.cover{
+  text-align:center;
+  padding:4mm 4mm 0;
+  page-break-after:always;
+}
+.rule{width:100%; height:2.4px; background:var(--navy); border-radius:2px}
+.rule--gold{background:var(--gold); height:1.6px}
+.cover .rule{margin-bottom:7mm}
+.cover__logo{width:56mm; height:auto; margin:0 auto 6mm; display:block}
+.cover__uni{
+  font-family:var(--sans); font-weight:700; font-size:12pt;
+  letter-spacing:.02em; color:var(--ink); line-height:1.4;
+}
+.cover__prog{
+  font-family:var(--sans); font-size:9pt; color:var(--ink-soft);
+  margin-top:3mm; letter-spacing:.01em;
+}
+.cover__sep{width:34%; height:1.6px; background:var(--gold); margin:7mm auto}
+.cover__kicker{
+  font-family:var(--serif); font-style:italic; font-size:10.5pt;
+  color:var(--gold-ink); margin-bottom:2mm;
+}
+.cover__title{
+  font-family:var(--sans); font-weight:700; font-size:41pt; line-height:1;
+  letter-spacing:-.02em; color:var(--navy); margin:0;
+}
+.cover__sub{
+  font-family:var(--sans); font-weight:600; font-size:15.5pt;
+  color:var(--navy-soft); margin-top:3.5mm;
+}
+.cover__desc{
+  font-family:var(--sans); font-size:10pt; color:var(--ink-soft);
+  margin-top:3mm;
+}
+.cover__people{width:100%; margin-top:10mm; border-collapse:collapse}
+.cover__people td{width:50%; vertical-align:top; text-align:center}
+.cover__person .lbl{
+  font-family:var(--sans); font-size:8.2pt; font-weight:600;
+  letter-spacing:.08em; text-transform:uppercase; color:var(--gold-ink);
+}
+.cover__person .val{
+  font-family:var(--sans); font-size:11pt; font-weight:500;
+  color:var(--ink); margin-top:1.4mm;
+}
+.cover__foot{
+  margin-top:13mm; font-family:var(--sans); font-size:9pt;
+  color:var(--ink-soft); line-height:1.6;
+}
+.cover__foot strong{color:var(--navy); font-weight:600}
+.cover__rulebottom{margin-top:9mm}
+.cover__strip{width:100%; border:0; border-radius:0; border-collapse:collapse; margin-top:8mm}
+.cover__strip td{width:50%; padding:0 2.5mm; vertical-align:top; background:none; border:none}
+.cover__strip img{width:66mm; height:auto; border:1px solid #cfd8e3; border-radius:4px; display:block; margin:0 auto}
+.cover__strip .cap{font-family:var(--sans); font-size:7.1pt; color:var(--ink-soft); margin-top:1.6mm; letter-spacing:.01em}
+.cover__strip .cap b{color:var(--navy); font-weight:600}
+
+
+/* ---------- TOC ---------- */
+.toc{padding:2mm 0 0}
+.toc__title{
+  font-family:var(--sans); font-weight:700; font-size:19pt;
+  letter-spacing:-.01em; color:var(--navy); margin:0 0 6mm;
+}
+.toc__list{list-style:none; margin:0 0 2mm; padding:0}
+.toc__row{
+  font-family:var(--sans); font-size:9.8pt; padding:1.55mm 0;
+  border-bottom:1px dotted #c3cdd8;
+}
+.toc__row a{
+  display:block; position:relative; padding-right:12mm;
+  color:var(--ink); text-decoration:none;
+}
+.toc__row a::after{
+  content:target-counter(attr(href), page);
+  position:absolute; right:0; top:0;
+  font-weight:600; color:var(--navy);
+}
+.toc__row--sub{padding-left:7mm; font-size:9.1pt; color:var(--ink-soft)}
+.toc__row--sub a{color:var(--ink-soft)}
+
+/* ---------- chapters ---------- */
+.chapter{margin-top:3.4mm}
+.chapter--front{margin-top:9mm}
+.chapter__head{margin-bottom:2.5mm; break-after:avoid; break-inside:avoid}
+.chapter__label{
+  display:block; font-family:var(--sans); font-size:8.2pt; font-weight:600;
+  letter-spacing:.09em; text-transform:uppercase; color:var(--gold-ink);
+  margin-bottom:1.2mm;
+}
+.chapter__title{
+  font-family:var(--sans); font-weight:700; font-size:15pt; line-height:1.2;
+  letter-spacing:-.01em; color:var(--navy); margin:0;
+}
+.chapter__title .fr{
+  font-family:var(--sans); font-weight:400; font-size:.68em;
+  color:var(--ink-soft); letter-spacing:0;
+}
+.chapter__bar{width:14mm; height:3px; background:var(--gold); border-radius:2px; margin:2.2mm 0 0}
+.lede{font-size:10pt; color:var(--ink); margin:3mm 0 0}
+.chapter p{margin:1.5mm 0; text-align:justify}
+.chapter ul,.chapter ol{padding-left:6mm; margin:1.4mm 0}
+.chapter li{margin:0.55mm 0; text-align:justify}
+.chapter li::marker{color:var(--navy); font-family:var(--sans); font-weight:600}
+h3{
+  font-family:var(--sans); font-size:10.5pt; color:var(--navy);
+  margin:3mm 0 1.2mm; line-height:1.25; break-after:avoid;
+}
+h4{font-family:var(--sans); font-size:9.6pt; color:var(--navy-soft); margin:3mm 0 1.2mm; break-after:avoid}
+code{
+  font-family:var(--mono); font-size:.84em; background:#eef2f7; color:var(--navy);
+  padding:.08em .28em; border-radius:var(--radius);
+}
+pre code{background:none; color:inherit; padding:0}
+
+/* ---------- equations ---------- */
+.eq{
+  text-align:center; margin:2.4mm 0; font-size:9.8pt;
+  font-family:var(--serif); break-inside:avoid;
+}
+.eq .box{
+  display:inline-block; padding:1.4mm 3mm; background:var(--tint);
+  border-left:3px solid var(--gold); border-radius:var(--radius);
+}
+
+/* ---------- cards ---------- */
+.card{
+  border:1px solid var(--line); border-left:4px solid var(--navy);
+  border-radius:var(--radius); background:var(--tint);
+  padding:3.2mm 4mm 2mm; margin:3.5mm 0; break-inside:avoid;
+}
+.card--gold{border-left-color:var(--gold); background:#f8f7f3}
+.card__title{
+  font-family:var(--sans); font-size:10pt; font-weight:600; color:var(--navy);
+  margin:0 0 1.8mm; padding-bottom:1.4mm; border-bottom:1px solid var(--line);
+}
+.card p{margin:1.2mm 0}
+
+/* ---------- tables ---------- */
+.table-wrap{margin:3mm 0; break-inside:avoid}
+table{
+  border-collapse:collapse; width:100%; font-family:var(--sans);
+  font-size:7.7pt; border:1px solid var(--line); border-radius:var(--radius);
+  overflow:hidden;
+}
+caption{
+  caption-side:top; text-align:left; font-family:var(--sans);
+  font-size:7.8pt; font-weight:600; letter-spacing:.04em;
+  text-transform:uppercase; color:var(--ink-soft); padding-bottom:1.4mm;
+}
+th{background:var(--navy); color:#fff; font-weight:600; text-align:left; padding:1.1mm 1.8mm}
+td{padding:1mm 1.8mm; border-top:1px solid var(--line); background:var(--paper); vertical-align:top}
+tr:nth-child(even) td{background:var(--code-bg)}
+td code{font-size:.9em; background:none; color:var(--navy); font-weight:500}
+
+/* ---------- figures ---------- */
+.figure{margin:2.2mm 0; break-inside:avoid; text-align:center}
+.figure img{
+  display:block; width:100%; height:auto; border:1px solid var(--line);
+  border-radius:var(--radius); background:#fff;
+}
+.figure--narrow{width:55%; margin-left:auto; margin-right:auto}
+.figure--wide{width:66%; margin-left:auto; margin-right:auto}
+figcaption{
+  font-family:var(--sans); font-size:7.9pt; line-height:1.4;
+  color:var(--ink-soft); margin-top:1.4mm; text-align:left;
+}
+figcaption .fignum{color:var(--navy); font-weight:700}
+.figpair{width:70%; border-collapse:collapse; margin:1.4mm auto; break-inside:avoid}
+.figpair td{width:50%; padding:0 1.2mm; vertical-align:top; background:none; border:none}
+.figpair .figure{margin:0}
+.figpair figcaption{font-size:7.4pt}
+.figpair .figure img{width:100%}
+
+/* ---------- code ---------- */
+.codecard{
+  border:1px solid var(--line); border-radius:var(--radius); overflow:hidden;
+  margin:3mm 0; background:var(--code-bg); break-inside:avoid;
+}
+.codecard__bar{
+  background:var(--navy); color:#fff; font-family:var(--mono);
+  font-size:7.4pt; font-weight:500; letter-spacing:.02em;
+  padding:1.5mm 3.5mm; display:flex; justify-content:space-between;
+  align-items:center; break-after:avoid;
+}
+.codecard__type{font-family:var(--sans); font-size:7pt; color:#e4cf9e; letter-spacing:.08em}
+.codecard pre{
+  margin:0; padding:1.6mm 2.6mm 2mm; font-family:var(--mono);
+  font-size:6.5pt; line-height:1.3; tab-size:4;
+  white-space:pre-wrap; overflow-wrap:anywhere;
+}
+
+/* ---------- stats ---------- */
+.stat-grid{width:100%; border-collapse:separate; border-spacing:3mm 0; margin:3mm 0 1mm; break-inside:avoid}
+.stat-grid td{
+  width:33.33%; border:1px solid var(--line); border-top:3px solid var(--gold);
+  border-radius:var(--radius); padding:2.2mm 2.6mm; background:var(--paper);
+  vertical-align:top;
+}
+.stat__num{font-family:var(--sans); font-size:18pt; font-weight:700; line-height:1; color:var(--navy)}
+.stat__label{font-family:var(--sans); font-size:7.4pt; color:var(--ink-soft); margin-top:1mm; line-height:1.35}
+
+/* ---------- colophon ---------- */
+.colophon{
+  margin:6mm 0 1mm; padding-top:4mm; border-top:1px solid var(--line);
+  font-family:var(--sans); font-size:8.2pt; color:var(--ink-soft);
+  text-align:center; line-height:1.6;
+}
+
+/* ---------- print ---------- */
+@page{
+  size:A4;
+  margin:12mm 12.5mm 13mm;
+  @top-left{
+    content:"Project 2 · Multi-Object Motion Estimation";
+    font-family:"Liberation Sans",sans-serif; font-size:7.1pt; color:#8b98a7;
+  }
+  @top-right{
+    content:"LUWI Mafuleti · IRISI 2026–2027";
+    font-family:"Liberation Sans",sans-serif; font-size:7.1pt; color:#8b98a7;
+  }
+  @bottom-center{
+    content:counter(page) " / " counter(pages);
+    font-family:"Liberation Sans",sans-serif; font-size:7.4pt; color:#8b98a7;
+  }
+}
+@page:first{
+  @top-left{content:none}
+  @top-right{content:none}
+  @bottom-center{content:none}
+}
+html{-webkit-print-color-adjust:exact; print-color-adjust:exact}
+@media print{
+  body{background:#fff; font-size:8.9pt}
+  .sheet{max-width:none; margin:0; box-shadow:none; padding:0}
+  .print-btn{display:none!important}
+  .cover{height:262mm; padding:0 2mm; page-break-after:always}
+  .toc{padding:0}
+  a{color:inherit; text-decoration:none}
+  .card,.codecard,.figure,.table-wrap,.figpair,.stat-grid{break-inside:avoid}
+  .chapter__head,.card__title,h2,h3,h4{break-after:avoid}
+  pre{break-inside:auto}
+}
+</style>
+</head>
+<body>
+<button class="print-btn" type="button" onclick="window.print()">Print / PDF</button>
+<div class="sheet">
+
+<!-- ======================= COVER ======================= -->
+<header class="cover">
+  <div class="rule"></div>
+  <img class="cover__logo" src="FST-Marrakech.png" alt="Faculté des Sciences et Techniques de Marrakech">
+  <div class="cover__uni">UNIVERSITÉ CADI AYYAD<br>FACULTÉ DES SCIENCES ET TECHNIQUES DE MARRAKECH</div>
+  <div class="cover__prog">Ingénieur en Réseaux Informatiques et Systèmes d'Information (IRISI)</div>
+  <div class="cover__sep"></div>
+  <div class="cover__kicker">Rapport de projet — Computer Vision</div>
+  <h1 class="cover__title">PROJECT&nbsp;2</h1>
+  <div class="cover__sub">Multi-Object Motion Estimation</div>
+  <div class="cover__desc">Two real sequences: street pedestrians and highway vehicles</div>
+  <div class="cover__sep"></div>
+  <table class="cover__people">
+    <tr>
+      <td><div class="cover__person"><div class="lbl">Réalisé par</div><div class="val">LUWI Mafuleti</div></div></td>
+      <td><div class="cover__person"><div class="lbl">Enseignant</div><div class="val">Pr. Laila AMIR</div></div></td>
+    </tr>
+  </table>
+  <div class="cover__foot">
+    Faculté des Sciences et Techniques, Marrakech<br>
+    <strong>Année universitaire 2026–2027</strong> · 15 December 2026
+  </div>
+  <table class="cover__strip">
+    <tr>
+      <td><img src="../sequences/real_street/frames/frame_000.png" alt="Street sequence, first frame"><div class="cap"><b>Street</b> — eight pedestrians, 768×576</div></td>
+      <td><img src="../sequences/vehicles/frames/frame_000.png" alt="Highway sequence, first frame"><div class="cap"><b>Highway</b> — four vehicles, 320×240</div></td>
+    </tr>
+  </table>
+  <div class="rule cover__rulebottom"></div>
+</header>
+
+<!-- ======================= TOC ======================= -->
+<nav class="toc" aria-label="Table of contents">
+  <h2 class="toc__title">Table of contents</h2>
+  <ul class="toc__list">
+    <li class="toc__row"><a href="#intro">Introduction</a></li>
+    <li class="toc__row"><a href="#method">1. Method Used (Méthode utilisée)</a></li>
+    <li class="toc__row"><a href="#design">2. Design (Conception)</a></li>
+    <li class="toc__row"><a href="#methodology">3. Methodology Description (Description de la méthodologie)</a></li>
+    <li class="toc__row"><a href="#data">4. Data (Données)</a></li>
+    <li class="toc__row"><a href="#results">5. Interpretation of Results (Interprétation des résultats)</a></li>
+    <li class="toc__row"><a href="#conclusion">Conclusion</a></li>
+  </ul>
+</nav>
+
+<main>
+
+<!-- ======================= INTRODUCTION ======================= -->
+<section class="chapter chapter--front" id="intro">
+  <div class="chapter__head">
+    <h2 class="chapter__title">Introduction</h2>
+    <div class="chapter__bar"></div>
+  </div>
+
+  <p class="lede">The assignment asks for four things: estimate the motion of several
+  objects moving at the same time, estimate the global motion of the scene,
+  distinguish the motion of each object, and visualise the displacement field.</p>
+
+  <p>This report answers those questions on <strong>two real sequences</strong> with one
+  unchanged estimator: a street pavement with eight pedestrians (<em>vtest.avi</em>,
+  OpenCV) and a highway with several cars (CDNet 2014 <em>highway</em>, distributed
+  with BGSLibrary). The estimator is Horn–Schunck dense optical flow on a four-level
+  pyramid, implemented from scratch with NumPy and SciPy. The segmentation is a
+  temporal-median background followed by frame differencing, binary cleaning and
+  connected components. Motion is separated into a global median over the background
+  and a per-component median inside each silhouette, and every result is written to
+  one CSV row per object per pair.</p>
+
+  <p>The two sequences are deliberately different: non-rigid walkers at 10 fps with
+  large displacements, shadows and occlusions; rigid vehicles at 60 fps with small
+  displacements and a strong depth range. The same thresholds, pyramid depth and
+  solver parameters are used for both. The eight original acceptance tests are
+  extended to nine with a vehicle test; all nine pass in about five seconds.</p>
+</section>
+
+<!-- ======================= 1. METHOD ======================= -->
+<section class="chapter" id="method">
+  <div class="chapter__head">
+    <span class="chapter__label">Section 1</span>
+    <h2 class="chapter__title">Method Used <span class="fr">(Méthode utilisée)</span></h2>
+    <div class="chapter__bar"></div>
+  </div>
+
+  <p>Among the methods seen in the course, I use <strong>Horn–Schunck (HS)
+  differential optical flow on a four-level pyramid</strong>. Lucas–Kanade is local and
+  assumes one motion inside its window; block matching adds a second code path without
+  answering a different question. One differential estimator, validated and explained,
+  is preferable to two that are only half checked.</p>
+
+  <h3 id="method-constancy">1.1 Brightness constancy and the aperture problem</h3>
+
+  <p>For a luminance function <em>I</em>(<em>x</em>, <em>y</em>, <em>t</em>), the
+  brightness-constancy constraint is</p>
+
+  <p class="eq"><span class="box"><em>I</em><sub>x</sub><em>u</em> +
+  <em>I</em><sub>y</sub><em>v</em> + <em>I</em><sub>t</sub> = 0,</span></p>
+
+  <p>where (<em>u</em>, <em>v</em>) is the per-pixel displacement and
+  (<em>I</em><sub>x</sub>, <em>I</em><sub>y</sub>, <em>I</em><sub>t</sub>) are the
+  spatial and temporal derivatives. One equation has two unknowns, so only the
+  component normal to an edge is observable: this is the <strong>aperture
+  problem</strong>. Horn–Schunck adds a global smoothness prior and minimises</p>
+
+  <p class="eq"><span class="box"><em>E</em>(<em>u</em>,<em>v</em>) =
+  ∬ (<em>I</em><sub>x</sub><em>u</em> + <em>I</em><sub>y</sub><em>v</em> +
+  <em>I</em><sub>t</sub>)<sup>2</sup> d<em>x</em> d<em>y</em>
+  + α<sup>2</sup> ∬ (|∇<em>u</em>|<sup>2</sup> +
+  |∇<em>v</em>|<sup>2</sup>) d<em>x</em> d<em>y</em>.</span></p>
+
+  <p>The Euler–Lagrange equations are solved by Gauss–Seidel sweeps:</p>
+
+  <p class="eq"><span class="box"><em>u</em> ← ū − <em>I</em><sub>x</sub><em>P</em>,
+  &nbsp;&nbsp; <em>v</em> ← v̄ − <em>I</em><sub>y</sub><em>P</em>, &nbsp;&nbsp;
+  <em>P</em> = (<em>I</em><sub>x</sub>ū + <em>I</em><sub>y</sub>v̄ +
+  <em>I</em><sub>t</sub>) / (α<sup>2</sup> + <em>I</em><sub>x</sub><sup>2</sup> +
+  <em>I</em><sub>y</sub><sup>2</sup>),</span></p>
+
+  <p>where ū and v̄ are local averages of the field. The regularisation weight is
+  <strong>α = 5</strong>, in the usual range 2–10, and each level runs <strong>60
+  sweeps</strong>. A large α smooths the field and biases amplitude; 5 keeps the
+  pedestrians' motion while filling flat pavement.</p>
+
+  <h3 id="method-pyramid">1.2 Why a pyramid is necessary</h3>
+
+  <p>The brightness-constancy equation comes from a first-order Taylor expansion,
+  valid only for displacements of about one to two pixels. On the street clip the
+  fastest pedestrian moves <strong>12.4 px</strong> between frames and the left walker
+  <strong>10.7 px</strong>. Single-scale HS therefore cannot see the motion: on a
+  controlled 6 px shift it returns <strong>0.03 px</strong>. Increasing α does not
+  help, because α controls smoothness, not the linearisation error.</p>
+
+  <p>A four-level pyramid downsamples 768×576 frames to 96×72, so 10 px becomes
+  10/8 = <strong>1.25 px</strong>, inside the validity range. The field is estimated
+  coarse to fine: upsample ×2, multiply by 2 (a half-size pixel is two full-size
+  pixels), warp the second frame and estimate the residual, so that
+  <em>u</em><sup>l</sup> = 2·<em>u</em><sup>l+1</sup> + Δ<em>u</em><sup>l</sup> at each
+  level. This costs about 33 % more work than a single scale — the three coarse levels add
+  1/4 + 1/16 + 1/64 of the full-res work — and is the reason the method succeeds on a
+  real 10 px walk. On the highway clip, 320×240 frames reach 40×30 and the fastest
+  car's 5.7 px becomes 0.7 px. The same four levels serve both sequences without
+  per-sequence tuning.</p>
+</section>
+
+<!-- ======================= 2. DESIGN ======================= -->
+<section class="chapter" id="design">
+  <div class="chapter__head">
+    <span class="chapter__label">Section 2</span>
+    <h2 class="chapter__title">Design <span class="fr">(Conception)</span></h2>
+    <div class="chapter__bar"></div>
+  </div>
+
+  <h3 id="design-modules">2.1 Modular layout</h3>
+
+  <p>The implementation is six small modules plus a CLI, each under 100 lines, with no
+  OpenCV dependency: derivatives, the HS solver, warping, pyramid construction,
+  connected components and figures use only NumPy, SciPy, Pillow and Matplotlib. Every
+  path is resolved from the script location, so the working directory does not
+  matter.</p>
+
+  <div class="table-wrap">
+  <table>
+    <caption>Table 1. Modules, size and the curriculum block each one covers.</caption>
+    <thead><tr><th style="width:26%">Module</th><th style="width:9%">Lines</th><th>Role</th><th style="width:24%">Block</th></tr></thead>
+    <tbody>
+      <tr><td><code>src/frames.py</code></td><td>20</td><td>grayscale reading, temporal-median background</td><td>image reading</td></tr>
+      <tr><td><code>src/masks.py</code></td><td>26</td><td>frame differencing, threshold, opening/closing</td><td>binary masks</td></tr>
+      <tr><td><code>src/components.py</code></td><td>26</td><td>label, area, centroid, bounding box</td><td>connected components</td></tr>
+      <tr><td><code>src/flow.py</code></td><td>69</td><td>derivatives, Horn–Schunck, pyramid, warp</td><td>gradients / derivatives / HS</td></tr>
+      <tr><td><code>src/separation.py</code></td><td>19</td><td>global motion, object motion, residual</td><td>multi-object separation</td></tr>
+      <tr><td><code>src/visuals.py</code></td><td>54</td><td>quiver field, mask overlay, object boxes</td><td>visualisation</td></tr>
+      <tr><td><code>run_pipeline.py</code></td><td>81</td><td>CLI, CSV, orchestration</td><td>integrated pipeline</td></tr>
+      <tr><td><code>test_pipeline.py</code></td><td>139</td><td>9 acceptance tests</td><td>validation</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>This is <strong>295 lines of pipeline code</strong> plus <strong>139 lines of
+  tests</strong>. For each consecutive pair the data flow is:</p>
+
+  <ol>
+    <li>load the 20 grayscale frames (sorted by filename);</li>
+    <li>compute the per-pixel <strong>median background</strong> over time;</li>
+    <li>estimate the dense HS field with the four-level pyramid;</li>
+    <li>subtract the background, clean the mask and label moving components;</li>
+    <li>compute <strong>global motion</strong> as the median field outside the mask;</li>
+    <li>compute <strong>per-object motion</strong> as the median field inside each component;</li>
+    <li>write one CSV row per object and the selected figures.</li>
+  </ol>
+
+  <h3 id="design-segmentation">2.2 Segmentation and motion separation</h3>
+
+  <p>Frame differencing answers “what changed between two frames”, not “where is each
+  object now”: a walking person is painted at the old and the new position, so the raw
+  component count roughly doubles. At street pair 0, differencing returns <strong>23
+  raw components</strong> for eight people (7 above 300 px, largest 3,761 px). The
+  median background returns <strong>17 raw components</strong>, 7 above 300 px, largest
+  2,761 px: one silhouette per person (Figure 1).</p>
+
+  <div class="figure figure--wide">
+    <img src="../outputs/real_street/masks_compare_00.png" alt="Frame differencing versus median background masks">
+    <figcaption><span class="fignum">Figure 1.</span> Frame differencing (left) paints
+    each pedestrian twice; the median background (right) paints one silhouette per
+    person. Pair 0, frame 721, same threshold and cleaning. Seven components survive
+    in both, but the largest falls from 3,761 to 2,761 px.</figcaption>
+  </div>
+
+  <p>The background is the per-pixel median of the 20 frames: a pedestrian occupies a
+  pixel in only a few frames out of twenty, so the median returns the pavement behind
+  them. The mask is <code>|I₂ − B| &gt; 30</code>, followed by one opening and two
+  closings; components smaller than <strong>300 px</strong> are discarded. Global
+  motion is the median of (<em>u</em>, <em>v</em>) over the <strong>background</strong>
+  pixels, and object motion the median inside its component. A median is used instead
+  of a mean because a few erroneous vectors on motion boundaries would bias a mean. The
+  residual (<em>u</em><sub>obj</sub> − <em>g</em><sub>x</sub>,
+  <em>v</em><sub>obj</sub> − <em>g</em><sub>y</sub>) is kept so the pipeline stays
+  correct for a moving camera; here the camera is static, so it equals the absolute
+  motion.</p>
+
+  <h3 id="design-tests">2.3 Output contract and tests</h3>
+
+  <p><code>metrics.csv</code> has one row per detected object per pair:
+  <code>pair, gx, gy, n_objects, object, area, cx, cy, u, v, res_u, res_v</code>.
+  Every number in this report comes from that file.</p>
+
+  <p>The nine tests run in about <strong>4.9 s</strong>. Two controlled-shift tests
+  check that single-scale HS underestimates a known (+6, +2) px shift and that the
+  pyramid recovers it, catching an inverted warp or a missing factor of two. The street
+  pair is a regression test: seven components, largest 2,761 px, global motion zero,
+  left walker between −12 and −9 px, no NaN. The highway pair checks that at least
+  three vehicles are separated, that global motion stays below 0.1 px and that the
+  nearest car has a vertical motion above 3 px/frame. The last test runs the CLI and
+  checks that <code>metrics.csv</code> and three figures are written into
+  <code>--out</code>. No randomness anywhere, so two runs produce the same CSV.</p>
+</section>
+
+<!-- ======================= 3. METHODOLOGY ======================= -->
+<section class="chapter" id="methodology">
+  <div class="chapter__head">
+    <span class="chapter__label">Section 3</span>
+    <h2 class="chapter__title">Methodology Description <span class="fr">(Description de la méthodologie)</span></h2>
+    <div class="chapter__bar"></div>
+  </div>
+
+  <h3 id="meth-derivatives">3.1 Derivatives and pyramid</h3>
+
+  <p>The spatial derivatives use the central-difference kernel
+  <code>[-1 0 1] / 4</code> applied to both frames and averaged:</p>
+
+  <p class="eq"><span class="box"><em>I</em><sub>x</sub> = ½ (∂<sub>x</sub><em>I</em><sub>1</sub> +
+  ∂<sub>x</sub><em>I</em><sub>2</sub>), &nbsp;
+  <em>I</em><sub>y</sub> = ½ (∂<sub>y</sub><em>I</em><sub>1</sub> +
+  ∂<sub>y</sub><em>I</em><sub>2</sub>), &nbsp;
+  <em>I</em><sub>t</sub> = <em>I</em><sub>2</sub> − <em>I</em><sub>1</sub>.</span></p>
+
+  <p>Each pyramid level is a Gaussian blur (σ = 1.0) followed by keeping every second
+  row and column. The blur prevents aliasing: decimation without a low-pass filter
+  folds fine texture into low frequencies and creates fake motion. The four street
+  levels are 768×576, 384×288, 192×144 and 96×72; the highway levels are 320×240,
+  160×120, 80×60 and 40×30.</p>
+
+  <h3 id="meth-hs">3.2 Horn–Schunck and coarse-to-fine</h3>
+
+  <p>The field starts at zero on the coarsest level. Each Gauss–Seidel sweep computes
+  local averages ū, v̄ with the four-neighbour kernel, then updates each pixel with the
+  formula of Section 1.1. Sixty sweeps propagate the field across a pedestrian; more
+  sweeps change results by less than 0.01 px.</p>
+
+  <p>For levels from coarsest to finest: upsample the field ×2 and multiply both
+  components by 2; warp the second frame <code>warp(I₂, u, v)</code> (bilinear, borders
+  replicated); run HS to get the residual (Δ<em>u</em>, Δ<em>v</em>); add it to the
+  field. The warp sign matters: <code>I₂(y + v, x + u)</code> reads the second frame at
+  the position the pixel came from, removing the known displacement. Sampling at
+  <code>(y − v, x − u)</code> would add it instead, returning about 12 px for a 6 px
+  shift; the controlled-shift test catches this error.</p>
+
+  <div class="codecard">
+    <div class="codecard__bar"><span>src/flow.py — the Horn–Schunck iteration</span><span class="codecard__type">PYTHON</span></div>
+    <pre><code>def horn_schunck(i1, i2, alpha=5.0, iters=60):
+    ix, iy, it = derivatives(i1, i2)
+    u = np.zeros_like(ix)
+    v = np.zeros_like(iy)
+    kernel = np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]], float) / 4.0
+    denom = alpha**2 + ix**2 + iy**2
+    for _ in range(iters):
+        u_avg = ndimage.convolve(u, kernel, mode="constant")
+        v_avg = ndimage.convolve(v, kernel, mode="constant")
+        p = (ix * u_avg + iy * v_avg + it) / denom
+        u = u_avg - ix * p
+        v = v_avg - iy * p
+    return u, v</code></pre>
+  </div>
+
+  <p>The same loop is applied from the coarsest level to the finest; only the frame
+  folder and the output folder change on the command line.</p>
+
+  <h3 id="meth-parameters">3.3 Parameters and cost</h3>
+
+  <div class="table-wrap">
+  <table>
+    <caption>Table 2. Parameters used for every reported result, on both sequences.</caption>
+    <thead><tr><th style="width:30%">Parameter</th><th style="width:18%">Value</th><th>Role</th></tr></thead>
+    <tbody>
+      <tr><td>Pyramid levels</td><td>4</td><td>768×576 → 96×72; 320×240 → 40×30</td></tr>
+      <tr><td>Smoothness α</td><td>5.0</td><td>HS regularisation weight</td></tr>
+      <tr><td>Gauss–Seidel sweeps</td><td>60 per level</td><td>convergence of the field</td></tr>
+      <tr><td>Gaussian σ</td><td>1.0</td><td>anti-aliasing before decimation</td></tr>
+      <tr><td>Mask threshold</td><td>30 / 255</td><td>foreground vs background</td></tr>
+      <tr><td>Area and clean-up</td><td>300 px · 1/2 it.</td><td>opening + closing, removes speckle</td></tr>
+      <tr><td>Quiver step</td><td>16 px</td><td>arrow density in the figures</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>The cost is dominated by the Gauss–Seidel loops. The full street run of 19 pairs
+  takes <strong>26.5 s</strong> on one CPU core (1.39 s per pair); the highway run
+  takes <strong>5.3 s</strong> (0.28 s per pair) because a 320×240 frame has 5.76×
+  fewer pixels. Memory stays below 100 MB. The implementation is optimised for
+  readability, not speed; 26.5 s is acceptable for a 20-frame sequence.</p>
+</section>
+
+<!-- ======================= 4. DATA ======================= -->
+<section class="chapter" id="data">
+  <div class="chapter__head">
+    <span class="chapter__label">Section 4</span>
+    <h2 class="chapter__title">Data <span class="fr">(Données)</span></h2>
+    <div class="chapter__bar"></div>
+  </div>
+
+  <h3 id="data-street">4.1 Street sequence</h3>
+
+  <p>The first clip is <code>vtest.avi</code>, distributed with OpenCV as sample data
+  (Apache-2.0). It is 768×576, 10 fps, 795 frames, with a static camera looking at an
+  outdoor pavement. I use video frames <strong>720–739</strong> (a 2 s window),
+  converted to 20 grayscale PNGs; <code>frame_000.png</code> is video frame 720 and
+  <code>frame_019.png</code> is frame 739. The window contains <strong>eight
+  pedestrians</strong> walking in different directions; the van and the car in the
+  background are parked and are not moving objects. The sequence is real: non-rigid
+  walkers, cast shadows, partial occlusions, textureless pavement and compression
+  noise — the conditions under which a motion estimator is actually tested.</p>
+
+  <h3 id="data-highway">4.2 Highway sequence</h3>
+
+  <p>The second clip is the CDNet 2014 <em>highway</em> sequence, distributed as
+  <code>video03.avi</code> in the BGSLibrary dataset (MIT). It is 320×240, 1,700
+  frames at 60 fps, with a static camera above a two-lane road. I use video frames
+  <strong>880–899</strong> (0.33 s), again as 20 grayscale PNGs. The window contains
+  <strong>four vehicles</strong>: a distant white car, a dark car in the left lane, a
+  silver car in the right lane, and a light car entering at the bottom-left. The
+  closest car moves fastest in the image (about 5.7 px/frame), the distant one slowest
+  (about 0.5 px/frame): the expected depth effect, which the estimator should recover
+  without being told the depth.</p>
+
+  <p>This second sequence is the generalisation test: rigid objects, a different
+  resolution and frame rate, and no adaptation of the four pyramid levels, threshold,
+  minimum area or α. If the method only worked after tuning on pedestrians, the highway
+  run would expose it.</p>
+
+  <h3 id="data-validation">4.3 Controlled shift and validation</h3>
+
+  <p>The only synthetic data is the validation image generated inside
+  <code>test_pipeline.py</code>: a 240×320 textured image (filtered noise plus two
+  rectangles) shifted by exactly <strong>(+6, +2) px</strong> with bilinear
+  interpolation. The ground truth is known, so this test measures the estimator itself,
+  independently of segmentation, shadows or occlusion. It is not a third experiment
+  and is not shipped as a sequence; it exists to make the pyramid claim falsifiable.</p>
+
+  <p>There is no per-pixel ground-truth flow for the real clips. Validation rests on
+  five checks: the controlled shift recovers a known displacement; the static camera
+  gives zero global motion on both sequences; the left walker moves left at a plausible
+  speed; component counts and areas are stable across the 19 pairs; and the highway
+  motions respect the known depth ordering (near car faster than far car). These rule
+  out the failure modes that matter — wrong warp sign, missing pyramid factor, broken
+  background axis, wrong output path — without turning the per-component median into a
+  pixel-accurate measurement, which the report does not claim.</p>
+</section>
+
+<!-- ======================= 5. RESULTS ======================= -->
+<section class="chapter" id="results">
+  <div class="chapter__head">
+    <span class="chapter__label">Section 5</span>
+    <h2 class="chapter__title">Interpretation of Results <span class="fr">(Interprétation des résultats)</span></h2>
+    <div class="chapter__bar"></div>
+  </div>
+
+  <h3 id="results-pyramid">5.1 Pyramid accuracy</h3>
+
+  <p>On the controlled (+6, +2) px shift, single-scale HS returns
+  <strong>(0.032, 0.050) px</strong> — essentially zero, because the displacement is
+  far outside the first-order validity range. The four-level pyramid returns
+  <strong>(5.975, 2.041) px</strong>, an error of <strong>−0.025 px</strong>
+  horizontally and <strong>+0.041 px</strong> vertically, below 1 % of the
+  displacement. The image, parameters and solver are identical, so the difference
+  between the two rows is caused only by the pyramid.</p>
+
+  <h3 id="results-street">5.2 Pedestrians: eight people, seven components</h3>
+
+  <p>Table 3 lists every component of street pair 0. Global motion is <strong>(0.000,
+  0.000) px</strong> (the largest absolute component over the whole sequence is
+  0.001 px), which is correct for a static camera.</p>
+
+  <div class="table-wrap">
+  <table>
+    <caption>Table 3. Street pair 0 (frame 720 → 721): per-object median motion in px/frame. The single-scale control uses the same mask and parameters; only the pyramid is removed.</caption>
+    <thead><tr><th>Object</th><th>Area (px)</th><th>Centre (x, y)</th><th>Single scale (u, v)</th><th>Pyramid (u, v)</th></tr></thead>
+    <tbody>
+      <tr><td>o4</td><td>629</td><td>(573, 154)</td><td>(+0.65, −0.41)</td><td>(+5.46, −0.92)</td></tr>
+      <tr><td>o7</td><td>2,761</td><td>(297, 214)</td><td>(−0.01, +0.15)</td><td>(−0.51, +2.64)</td></tr>
+      <tr><td>o9</td><td>1,093</td><td>(135, 217)</td><td>(−1.84, −0.54)</td><td>(−10.66, −3.66)</td></tr>
+      <tr><td>o10</td><td>1,084</td><td>(518, 232)</td><td>(+1.09, +0.72)</td><td>(+7.88, −0.97)</td></tr>
+      <tr><td>o11</td><td>1,597</td><td>(566, 246)</td><td>(−0.49, 0.00)</td><td>(−8.16, −1.00)</td></tr>
+      <tr><td>o12</td><td>1,362</td><td>(485, 249)</td><td>(+0.88, +0.31)</td><td>(+7.58, +1.34)</td></tr>
+      <tr><td>o16</td><td>1,523</td><td>(79, 292)</td><td>(+0.25, +0.10)</td><td>(+2.94, −0.81)</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>The left walker (o9) moves at <strong>−10.66 px/frame</strong>, a plausible
+  walking speed. The right-hand pedestrians move at +7.88, −8.16 and +7.58 px/frame;
+  the person near the van (o4) at +5.46; the walker on the grass (o16) at +2.94. The
+  single-scale column underestimates every object by a factor of <strong>6 to
+  17</strong>, confirming on real data what the controlled shift already showed.</p>
+
+  <p>The largest component, o7, is not one person: it contains <strong>two men walking
+  side by side</strong>, so its median (−0.51, +2.64) is a weighted average of two
+  motions. Connected components count silhouettes, not people — the first multi-object
+  ambiguity. Figure 2 shows the boxes and the dense field; Figure 3 isolates the left
+  walker at both scales.</p>
+
+  <div class="figure figure--wide">
+    <table class="figpair">
+      <tr>
+        <td><img src="../outputs/real_street/objects_00.png" alt="Street pair 0, seven component boxes"></td>
+        <td><img src="../outputs/real_street/flow_00.png" alt="Street pair 0, dense Horn-Schunck field"></td>
+      </tr>
+    </table>
+    <figcaption><span class="fignum">Figure 2.</span> Street pair 0. Left: seven
+    components for eight pedestrians; the 2,761-px box in the middle holds two men.
+    Right: dense Horn–Schunck field, arrows ×4; pedestrian vectors reach 10–12 px while
+    the pavement stays near zero.</figcaption>
+  </div>
+
+  <div class="figure figure--narrow">
+    <img src="../outputs/real_street/compare_00.png" alt="Single-scale versus four-level pyramid on the left walker">
+    <figcaption><span class="fignum">Figure 3.</span> Same crop around the left walker,
+    same mask and parameters. Left: single-scale HS underestimates the walk at
+    −1.84 px. Right: the four-level pyramid recovers −10.66 px. Arrows ×4; the dashed
+    box is the measured component.</figcaption>
+  </div>
+
+  <h3 id="results-highway">5.3 Vehicles: depth-dependent motion</h3>
+
+  <p>Table 4 lists highway pair 0. Global motion is <strong>(−0.004, +0.014) px</strong>,
+  again zero for a static camera. The mask returns <strong>six components</strong>:
+  four vehicles plus two fragments (o8, o9) of the light car entering at the bottom
+  edge. The four real vehicles show the expected depth ordering: the distant car (o4)
+  (+0.49) px/frame vertically, the dark car (o5) (+0.96), the silver car (o6) (+2.23)
+  and the nearest car (o7) (+3.51). The ratio between the nearest and the farthest is
+  about <strong>7×</strong>; over the sequence the fastest vertical motion is
+  5.84 px/frame against 0.38 px/frame at the slow end.</p>
+
+  <div class="table-wrap">
+  <table>
+    <caption>Table 4. Highway pair 0 (frame 880 → 881): per-component median motion in px/frame. o8 and o9 are fragments of the car entering at the bottom, not independent vehicles.</caption>
+    <thead><tr><th>Object</th><th>Area (px)</th><th>Centre (x, y)</th><th>Median (u, v)</th></tr></thead>
+    <tbody>
+      <tr><td>o4</td><td>503</td><td>(208, 29)</td><td>(−0.35, +0.49)</td></tr>
+      <tr><td>o5</td><td>1,812</td><td>(147, 94)</td><td>(−0.75, +0.96)</td></tr>
+      <tr><td>o6</td><td>3,160</td><td>(212, 131)</td><td>(−0.69, +2.23)</td></tr>
+      <tr><td>o7</td><td>4,313</td><td>(82, 191)</td><td>(−2.49, +3.51)</td></tr>
+      <tr><td>o8</td><td>697</td><td>(149, 228)</td><td>(−2.20, +5.66)</td></tr>
+      <tr><td>o9</td><td>326</td><td>(189, 229)</td><td>(−2.15, +5.19)</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>The fragments o8 and o9 are a border effect: the entering car is cut by the image
+  edge and its roof and windshield separate into two blobs. Their motion (about
+  (−2.2, +5.4)) is consistent with the nearest car, not with a new object. The o7 box
+  is also too large (4,313 px) because it includes the car's shadow and some road; its
+  median remains plausible, but the area overstates the vehicle. Figure 4 shows the
+  boxes and the field.</p>
+
+  <div class="figure figure--wide">
+    <table class="figpair">
+      <tr>
+        <td><img src="../outputs/vehicles/objects_00.png" alt="Highway pair 0, six component boxes"></td>
+        <td><img src="../outputs/vehicles/flow_00.png" alt="Highway pair 0, dense Horn-Schunck field"></td>
+      </tr>
+    </table>
+    <figcaption><span class="fignum">Figure 4.</span> Highway pair 0. Left: four
+    vehicles plus two fragments of the entering car. Right: dense field; the closest
+    car has the largest displacement, the distant car the smallest, and the road stays
+    near zero. Same four-level estimator and thresholds as Figure 2.</figcaption>
+  </div>
+
+  <h3 id="results-both">5.4 Across both sequences</h3>
+
+  <div class="table-wrap">
+  <table>
+    <caption>Table 5. Aggregate results over the 19 pairs of each sequence.</caption>
+    <thead><tr><th style="width:38%">Metric</th><th>Street (pedestrians)</th><th>Highway (vehicles)</th></tr></thead>
+    <tbody>
+      <tr><td>Object rows</td><td>117</td><td>78</td></tr>
+      <tr><td>Components per pair</td><td>4–9</td><td>3–6</td></tr>
+      <tr><td>Area range (px)</td><td>310–4,720</td><td>324–4,342</td></tr>
+      <tr><td>Largest |global| (px)</td><td>0.001</td><td>0.082</td></tr>
+      <tr><td>u range (px/frame)</td><td>−12.43 … +9.23</td><td>−5.11 … +6.89</td></tr>
+      <tr><td>v range (px/frame)</td><td>−5.43 … +3.86</td><td>+0.38 … +5.84</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>The two sequences exercise different regimes. The street has more objects
+  (4–9 components), larger displacements (−12.43 to +9.23 px/frame) and non-rigid
+  silhouettes that merge and split. The highway has fewer, rigid objects and smaller
+  displacements, but a real depth range: the same car changes scale as it approaches,
+  so its median motion is not constant across the sequence. In both cases global
+  motion stays at zero and the per-object medians remain stable. The same parameters
+  work on both, which is the point of keeping the estimator separate from the data
+  path. The run times differ by a factor of 5.0, close to the pixel-count ratio
+  (768×576 / 320×240 = 5.76); the street masks are larger and more numerous, which
+  explains the small gap and confirms that no hidden per-sequence branch does extra
+  work.</p>
+
+  <h3 id="results-limits">5.5 Difficulties and limits</h3>
+
+  <p><strong>Occlusion and merging.</strong> The o7 component at street pair 0 and the
+  4,720-px component at pair 6 show the limit: one median per component cannot separate
+  two motions inside one silhouette. At pairs 5–7 several right-hand pedestrians merge
+  into a single <strong>4,551–4,720 px</strong> blob. Clustering flow inside the
+  component or tracking individuals across frames would be needed; both are beyond this
+  minimal design.</p>
+
+  <p><strong>Shadows, borders and flat regions.</strong> Dark shadows differ from the
+  median background, and pavement and walls have weak gradients. HS fills flat regions
+  from edges through smoothness, so the background field is small but not exactly
+  zero; the median over thousands of background pixels keeps the global estimate
+  robust. Shadows join pedestrian feet at street pairs 15–18, and the highway car
+  entering at the bottom is split into o8/o9. These affect area and component count,
+  not the direction of the dominant motion.</p>
+
+  <p><strong>Static camera and no tracking.</strong> The median background assumes a
+  static camera and objects that keep moving. A car that stops for the whole window
+  becomes part of the background and disappears from the mask; a pedestrian who stands
+  still does the same. Component labels are recomputed per pair, so the CSV is not an
+  identity track — the assignment asks for per-object motion, not trajectories.</p>
+</section>
+
+<!-- ======================= CONCLUSION ======================= -->
+<section class="chapter" id="conclusion">
+  <div class="chapter__head">
+    <h2 class="chapter__title">Conclusion</h2>
+    <div class="chapter__bar"></div>
+  </div>
+
+  <p>The project delivers what the statement asks: dense motion of several objects, a
+  global motion estimate, per-object separation and explicit vector visualisations, on
+  <strong>two real sequences</strong> rather than one. The four-level pyramid is
+  necessary and accurate (5.975 px recovered for a 6 px truth, against 0.032 px at a
+  single scale). On the street, the static camera gives zero global motion and the left
+  walker is recovered at −10.66 px/frame. On the highway, the same parameters separate
+  four vehicles and recover the depth ordering without being told the depth.</p>
+
+  <p>The main failures are the ambiguities the project exposes: two men in one
+  component at street pair 0, several pedestrians in one 4,720-px component at pairs
+  5–7, border fragments on the entering car, shadows and flat regions. The
+  implementation is one readable file per curriculum block (295 lines of pipeline code
+  plus 139 lines of tests), its nine tests pass in five seconds, and every number in
+  this report can be regenerated from the two <code>metrics.csv</code> files with the
+  commands in the README.</p>
+
+  <table class="stat-grid">
+    <tr>
+      <td><div class="stat__num">5.975 px</div><div class="stat__label">recovered for a known (+6, +2) px shift; single scale returns 0.032 px</div></td>
+      <td><div class="stat__num">0.00 px</div><div class="stat__label">global motion on the street sequence (static camera)</div></td>
+      <td><div class="stat__num">195</div><div class="stat__label">object rows across the two sequences (117 street + 78 highway)</div></td>
+    </tr>
+  </table>
+
+  <div class="colophon">
+    Faculté des Sciences et Techniques, Marrakech · IRISI · Année universitaire 2026–2027<br>
+    LUWI Mafuleti · Computer Vision · Pr. Laila AMIR
+  </div>
+</section>
+
+</main>
+</div>
+</body>
+</html>

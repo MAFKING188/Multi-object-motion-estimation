@@ -1,0 +1,14 @@
+# Python / local environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Test scratch outputs (recreated by test_pipeline.py)
+outputs/test_run/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

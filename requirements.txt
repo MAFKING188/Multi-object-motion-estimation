@@ -1,0 +1,14 @@
+# Project 2 — reproducible Python environment
+# Install with:
+#   uv venv --python 3.12 .venv
+#   uv pip install --python .venv/bin/python -r requirements.txt
+#
+# Pinned to NumPy 1.x: the system SciPy/Matplotlib builds on this
+# machine were compiled against NumPy 1.x and fail under NumPy 2.x.
+numpy==1.26.4
+scipy==1.11.4
+matplotlib==3.8.4
+pillow==10.2.0
+
+# Optional: lets JupyterLab use this environment as a kernel.
+ipykernel==6.29.5
