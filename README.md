@@ -2,7 +2,7 @@
 
 **Dense optical flow and background subtraction for multiple moving objects — from a single video to one motion vector per object.**
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![NumPy](https://img.shields.io/badge/NumPy-1.26-013243?logo=numpy&logoColor=white)
 ![SciPy](https://img.shields.io/badge/SciPy-1.11-8CAAE6?logo=scipy&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-9%20passing-2e7d32)
@@ -44,15 +44,15 @@ More figures are in [`outputs/`](outputs/) and in the [report](report/report.pdf
 |---|---|---|
 | Source | OpenCV `vtest.avi`, frames 720–739 | CDNet 2014 `highway` via BGSLibrary, frames 880–899 |
 | Frames / size | 20 grayscale frames · 768 × 576 | 20 grayscale frames · 320 × 240 |
-| Scene | Static camera · 8 pedestrians | Static camera · 4 vehicles |
+| Scene | Static camera · 8 pedestrians | Static camera · 4 complete cars + 1 car entering at the bottom edge |
 | Components in pair 0 | **7** (8 pedestrians; `o7` merges two walkers, 2,761 px) | **6** (4 complete cars `o4`–`o7` + 2 edge fragments `o8`, `o9`) |
-| Fastest object, pair 0 | `o9`: **−10.67, −3.66 px/frame** (≈ 11.3 px/frame total) | nearest car `o7`: **+3.51 px/frame** vertically (far car `o4`: +0.49) |
+| Fastest object, pair 0 | `o9`: **−10.67, −3.66 px/frame** (≈ 11.3 px/frame total) | nearest complete car `o7`: **+3.51 px/frame** vertically (far car `o4`: +0.49) |
 | Global background motion `g` | ≈ (0.00, 0.00) px/frame | all pairs: \|g\| < 0.1 px/frame |
 | Variation over 19 pairs | 4–9 blobs per pair | 3–6 blobs per pair |
 
 Exact per-object rows for every pair are in [`outputs/real_street/metrics.csv`](outputs/real_street/metrics.csv) (117 object rows) and [`outputs/vehicles/metrics.csv`](outputs/vehicles/metrics.csv) (78 object rows).
 
-The highway result also shows the expected perspective effect: the nearest car (`o7`) moves about **7× faster** in the image than the far car (`o4`) for the same road direction.
+The highway result also shows the expected perspective effect: the nearest complete car (`o7`) moves about **7.1× faster** vertically than the far car (`o4`) for the same road direction. The two fragments (`o8`, `o9`) belong to a separate car entering at the bottom edge, so they are excluded from the four-car comparison.
 
 ---
 
@@ -77,7 +77,7 @@ flowchart LR
 
 - **Background model:** per-pixel median over 20 frames. A pedestrian or vehicle covers a pixel in only a few frames, so the median returns the empty road or pavement.
 - **Segmentation:** `|frame − B| > 30`, then binary opening (1 iteration) and closing (2 iterations), 4-connected component labeling, and area filtering at `300 px`.
-- **Optical flow:** brightness constancy `Iₓu + Iᵧv + Iₜ ≈ 0` is underdetermined per pixel (aperture problem); Horn–Schunck adds a smoothness penalty (`α = 5.0`) and solves it with 60 Gauss–Seidel sweeps per level.
+- **Optical flow:** brightness constancy `Iₓu + Iᵧv + Iₜ ≈ 0` is underdetermined per pixel (aperture problem); Horn–Schunck adds a smoothness penalty (`λ = 5.0`, passed as `alpha` in `src/flow.py`) and solves it with 60 Gauss–Seidel sweeps per level.
 - **Coarse-to-fine:** a first-order linearisation is valid only for small displacements. A 4-level pyramid halves the street image three times (`576×768 → 288×384 → 144×192 → 72×96`), estimates flow at the coarsest level, upsamples and warps the next frame, and refines each finer level. The highway sequence goes `240×320 → 120×160 → 60×80 → 30×40`.
 - **Object motion:** the median flow inside each connected component; **residual** = object median − background median. For a fixed camera, `g ≈ 0`.
 
@@ -85,7 +85,7 @@ flowchart LR
 
 ## Quick start
 
-Requires Python 3.10+ and a working C/Fortran toolchain only if wheels are unavailable. Pinned versions are in [`requirements.txt`](requirements.txt).
+Tested with Python 3.12. Pinned versions are in [`requirements.txt`](requirements.txt); a working C/Fortran toolchain is needed only if wheels are unavailable for your platform.
 
 ```bash
 python3 -m venv .venv
@@ -107,9 +107,11 @@ Run the complete pipeline on both sequences:
     --out outputs/vehicles \
     --fig-pairs 0,5,10,15
 
-# Fast first-pair smoke test
-.venv/bin/python run_pipeline.py --max-pairs 1
+# Fast first-pair smoke test (writes to ignored outputs/test_run/)
+.venv/bin/python run_pipeline.py --max-pairs 1 --out outputs/test_run
 ```
+
+> Pass `--out` explicitly when using `--max-pairs`. Without it, the CLI writes to the default `outputs/real_street/` folder and would overwrite the full-run figures and `metrics.csv` with a one-pair result.
 
 Run the tests:
 
@@ -117,7 +119,7 @@ Run the tests:
 .venv/bin/python test_pipeline.py
 ```
 
-**9 tests, about 5 seconds** — controlled-shift recovery, real street pair 0 (7 components, largest 2,761 px, left walker moves left, global motion zero, no NaN), real highway pair 0 (vehicles separated, background below 0.1 px/frame, nearest car moves above 3 px/frame), and CLI output contract (`metrics.csv` + three figures).
+**9 tests, under 6 seconds** — controlled-shift recovery, real street pair 0 (7 components, largest 2,761 px, left walker moves left, global motion zero, no NaN), real highway pair 0 (≥3 components, background below 0.1 px/frame, bottom-edge component moves above 3 px/frame, no NaN), and CLI output contract (`metrics.csv` + three figures). Timing varies by machine.
 
 ### CLI options
 
@@ -174,7 +176,9 @@ FINAL-PROJECT/
 │   └── FST-Marrakech.png     # institutional logo used on the report cover
 └── presentation/
     ├── presentation_final_16slides.pdf   # 16-slide project presentation (16:9)
-    └── presentation_brief_2pages.pdf     # two-page presenter brief and Q&A
+    ├── presentation_brief_2pages.pdf     # two-page presenter brief and Q&A
+    ├── linkedin_carousel_9slides.pdf     # 9-slide 4:5 LinkedIn carousel
+    └── linkedin_post_copy.md             # caption + per-slide alt text
 ```
 
 The `.venv/`, `__pycache__/` and `outputs/test_run/` paths are ignored by git.
@@ -197,6 +201,7 @@ The 20 extracted frames of each clip are included in the repository so the resul
 - **Report (7 pages):** [`report/report.pdf`](report/report.pdf) · [HTML source](report/report.html)
 - **Slides (16 slides, 16:9):** [`presentation/presentation_final_16slides.pdf`](presentation/presentation_final_16slides.pdf)
 - **Presenter brief (2 pages):** [`presentation/presentation_brief_2pages.pdf`](presentation/presentation_brief_2pages.pdf)
+- **LinkedIn carousel (9 slides, 4:5):** [`presentation/linkedin_carousel_9slides.pdf`](presentation/linkedin_carousel_9slides.pdf)
 
 The presentation includes post hoc trajectory tracks added only for visualisation; the pipeline in this repository reports independent measurements per frame pair and does not track identities across pairs.
 
@@ -207,7 +212,7 @@ The presentation includes post hoc trajectory tracks added only for visualisatio
 - **Static-camera background model:** objects that stay parked for most of the 20 frames enter the median background; a moving camera would need homography or a parametric camera-motion model.
 - **Silhouettes, not identities:** touching people merge into one component (`o7`), and a vehicle cut by the image border splits into fragments (`o8`/`o9`). There is no tracking across frames in the pipeline.
 - **One translation vector per component:** rotation, scaling and non-rigid deformation are averaged out.
-- **Fixed parameters:** threshold `30`, minimum area `300`, `α = 5.0`, 60 iterations and 4 levels were chosen for these resolutions; other footage may need retuning.
+- **Fixed parameters:** threshold `30`, minimum area `300`, smoothness weight `λ = 5.0` (`alpha` in `src/flow.py`), 60 iterations and 4 levels are fixed across both resolutions; other footage may need retuning.
 - **No ground-truth labels:** validation is based on physical consistency, controlled-shift tests, background-motion bounds and reproducible metrics.
 
 Natural extensions: identity tracking across frames, adaptive or GMM background subtraction, clustering by motion direction, homography for moving cameras, and combining Lucas–Kanade corners with the dense field at motion boundaries.

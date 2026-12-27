@@ -3,11 +3,14 @@ Source : CDNet 2014 "highway" sequence (320x240, 1700 frames, static camera),
          https://github.com/andrewssobral/bgslibrary/tree/master/dataset
 File   : dataset/video03.avi
 Used   : frames 880-899 (20 frames), grayscale
-Objects: four vehicles in the window: a distant white car, a dark car in the
-         left lane, a silver car in the right lane, and a light car entering
-         at the bottom-left. The closest car moves fastest in the image
-         (about 5.7 px/frame vertically), the distant one slowest
-         (about 0.5 px/frame): the expected depth effect.
+Objects: four complete cars in the window: a distant white car (o4), a dark
+         car in the left lane (o5), a silver car in the right lane (o6), and
+         the nearest car at bottom-left (o7). A further car entering at the
+         bottom edge is split into components o8 and o9. Among complete cars,
+         the nearest (o7) moves fastest vertically (about 3.5 px/frame) and
+         the distant one (o4) slowest (about 0.5 px/frame): the expected depth
+         effect. The entering fragments show larger vertical flow
+         (about 5.2-5.7 px/frame) because they are cut by the bottom edge.
 Extract: ffmpeg -i video03.avi -vf "select='between(n\,880\,899)',format=gray" \
              -vsync 0 -start_number 0 frames/frame_%03d.png
 Note   : frame_000.png is video frame 880; frame_019.png is video frame 899.
